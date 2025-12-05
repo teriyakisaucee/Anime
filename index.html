@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Ultimate Anime Tracker</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; background: white; border-radius: 15px; box-shadow: 0 20px 40px rgba(0,0,0,0.1); overflow: hidden; }
+        .header { background: linear-gradient(135deg, #ff6b6b, #ee5a24); color: white; padding: 30px; text-align: center; }
+        .header h1 { font-size: 2.5em; margin-bottom: 10px; }
+        .stats { background: #f8f9fa; padding: 20px; display: flex; justify-content: space-around; flex-wrap: wrap; gap: 20px; }
+        .stat-card { background: white; padding: 15px 25px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); text-align: center; min-width: 120px; }
+        .stat-number { font-size: 2em; font-weight: bold; color: #ff6b6b; }
+        .controls { padding: 20px; background: #f8f9fa; border-bottom: 1px solid #e9ecef; }
+        .search-box { width: 100%; padding: 12px 20px; border: 2px solid #e9ecef; border-radius: 25px; font-size: 16px; outline: none; margin-bottom: 15px; }
+        .search-box:focus { border-color: #ff6b6b; }
+        .filter-row { display: flex; flex-wrap: wrap; gap: 15px; align-items: center; }
+        .filter-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+        .filter-btn { padding: 8px 16px; border: 2px solid #ff6b6b; background: white; color: #ff6b6b; border-radius: 20px; cursor: pointer; font-size: 14px; }
+        .filter-btn.active { background: #ff6b6b; color: white; }
+        .genre-select { padding: 8px 12px; border: 2px solid #ff6b6b; background: white; color: #ff6b6b; border-radius: 20px; cursor: pointer; font-size: 14px; appearance: none; background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ff6b6b'%3e%3cpath d='M7 10l5 5 5-5z'/%3e%3c/svg%3e"); background-repeat: no-repeat; background-position: right 10px center; background-size: 12px; padding-right: 30px; }
+        .anime-grid { padding: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px; max-height: 800px; overflow-y: auto; }
+        .anime-card { background: white; border-radius: 10px; padding: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); transition: all 0.3s; cursor: pointer; position: relative; overflow: hidden; }
+        .anime-card:hover { transform: translateY(-5px); box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+        .anime-card.watched { background: linear-gradient(135deg, #74b9ff, #0984e3); color: white; }
+        .info-btn { position: absolute; top: 10px; left: 10px; width: 28px; height: 28px; background: rgba(0,0,0,0.6); color: white; border: none; border-radius: 50%; font-size: 14px; cursor: pointer; z-index: 10; }
+        .info-btn:hover { background: #ff6b6b; transform: scale(1.15); }
+        .anime-title { font-size: 1.15em; font-weight: bold; margin: 30px 0 8px; line-height: 1.3; }
+        .anime-info { font-size: 0.9em; opacity: 0.85; }
+        .anime-genres { font-size: 0.8em; opacity: 0.7; font-style: italic; }
+        .add-anime { padding: 20px; background: #f8f9fa; border-top: 1px solid #e9ecef; text-align: center; }
+        .add-form { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-bottom: 15px; }
+        .add-input { flex: 1; min-width: 200px; padding: 10px; border: 2px solid #e9ecef; border-radius: 8px; outline: none; }
+        .add-btn, .clear-btn { padding: 10px 24px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        .add-btn { background: #ff6b6b; color: white; }
+        .clear-btn { background: #e74c3c; color: white; }
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); justify-content: center; align-items: center; }
+        .modal-content { background: white; padding: 30px; border-radius: 15px; max-width: 500px; width: 90%; position: relative; }
+        .close-modal { position: absolute; top: 12px; right: 20px; font-size: 32px; cursor: pointer; color: #aaa; }
+        .close-modal:hover { color: #ff6b6b; }
+        .rating { font-size: 1.6em; color: #f1c40f; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>My Ultimate Anime Tracker</h1>
+            <p>107 titles • Recommended = your 13 GOATs</p>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card"><div class="stat-number" id="totalCount">107</div><div>Total Anime</div></div>
+            <div class="stat-card"><div class="stat-number" id="watchedCount">0</div><div>Watched</div></div>
+            <div class="stat-card"><div class="stat-number" id="remainingCount">107</div><div>To Watch</div></div>
+            <div class="stat-card"><div class="stat-number" id="completionRate">0%</div><div>Completion</div></div>
+        </div>
+
+        <div class="controls">
+            <input type="text" class="search-box" id="searchBox" placeholder="Search anime...">
+            <div class="filter-row">
+                <div class="filter-buttons">
+                    <button class="filter-btn active" data-filter="all">All</button>
+                    <button class="filter-btn" data-filter="watched">Watched</button>
+                    <button class="filter-btn" data-filter="unwatched">To Watch</button>
+                    <button class="filter-btn" data-filter="recommended">Recommended (13)</button>
+                </div>
+                <select class="genre-select" id="genreFilter">
+                    <option value="">All Genres</option>
+                    <option value="Action">Action</option>
+                    <option value="Adventure">Adventure</option>
+                    <option value="Comedy">Comedy</option>
+                    <option value="Drama">Drama</option>
+                    <option value="Fantasy">Fantasy</option>
+                    <option value="Romance">Romance</option>
+                    <option value="Sci-Fi">Sci-Fi</option>
+                    <option value="Psychological">Psychological</option>
+                    <option value="Supernatural">Supernatural</option>
+                    <option value="Isekai">Isekai</option>
+                    <option value="Mecha">Mecha</option>
+                    <option value="Sports">Sports</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="anime-grid" id="animeGrid"></div>
+
+        <div class="add-anime">
+            <h3>Add New Anime</h3>
+            <div class="add-form">
+                <input type="text" class="add-input" id="newTitle" placeholder="Anime title">
+                <input type="text" class="add-input" id="newYear" placeholder="Year">
+                <input type="text" class="add-input" id="newGenres" placeholder="Genres (comma separated)">
+                <button class="add-btn" onclick="addNewAnime()">Add Anime</button>
+            </div>
+            <button class="clear-btn" onclick="clearAllData()">Clear All Data & Reset</button>
+        </div>
+    </div>
+
+    <div class="modal" id="infoModal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal()">X</span>
+            <h2 id="modalTitle"></h2>
+            <p><strong>Release:</strong> <span id="modalRelease"></span></p>
+            <p><strong>Seasons:</strong> <span id="modalSeasons"></span></p>
+            <p><strong>Episodes:</strong> <span id="modalEpisodes"></span></p>
+            <p><strong>Rating:</strong> <span class="rating" id="modalRating"></span>/10</p>
+            <p><strong>Genres:</strong> <span id="modalGenres"></span></p>
+            <p id="modalSummary"></p>
+        </div>
+    </div>
+
+    <script>
+        const defaultAnimeList = [
+            {id:1,title:"Attack on Titan",year:"2013",genres:"Action, Drama, Fantasy",seasons:"4",episodes:"94",rating:9.1,release:"Apr 2013",summary:"Humanity fights giant Titans.",watched:false,recommended:true},
+            {id:2,title:"Fullmetal Alchemist: Brotherhood",year:"2009",genres:"Action, Drama, Fantasy",seasons:"1",episodes:"64",rating:9.1,release:"Apr 2009",summary:"Brothers seek the Philosopher's Stone.",watched:false,recommended:true},
+            {id:3,title:"Steins;Gate",year:"2011",genres:"Sci-Fi, Thriller",seasons:"1",episodes:"24",rating:9.1,release:"Apr 2011",summary:"Time travel disaster.",watched:false,recommended:true},
+            {id:4,title:"Frieren: Beyond Journey's End",year:"2023",genres:"Fantasy, Drama",seasons:"1+",episodes:"28+",rating:9.2,release:"Sep 2023",summary:"Immortal elf reflects on time.",watched:false,recommended:true},
+            {id:5,title:"Horimiya",year:"2021",genres:"Romance, Comedy",seasons:"2",episodes:"26",rating:8.2,release:"Jan 2021",summary:"Secret sides of popular kids.",watched:false,recommended:true},
+            {id:6,title:"Sword Art Online",year:"2012",genres:"Action, Fantasy, Isekai",seasons:"4+",episodes:"96+",rating:7.6,release:"Jul 2012",summary:"Trapped in a deadly VRMMO.",watched:false,recommended:true},
+            {id:7,title:"Black Clover",year:"2017",genres:"Action, Fantasy",seasons:"1 (170 eps)",episodes:"170",rating:8.2,release:"Oct 2017",summary:"Magicless boy aims to be Wizard King.",watched:false,recommended:true},
+            {id:8,title:"Solo Leveling",year:"2024",genres:"Action, Fantasy",seasons:"2",episodes:"25+",rating:8.6,release:"Jan 2024",summary:"Weak hunter gets infinite leveling.",watched:false,recommended:true},
+            {id:9,title:"Hunter x Hunter (2011)",year:"2011",genres:"Action, Adventure",seasons:"6 arcs",episodes:"148",rating:9.0,release:"Oct 2011",summary:"Boy becomes Hunter to find dad.",watched:false,recommended:true},
+            {id:10,title:"The Eminence in Shadow",year:"2022",genres:"Action, Comedy, Isekai",seasons:"2",episodes:"32+",rating:8.2,release:"Oct 2022",summary:"Chuunibyou builds real secret org.",watched:false,recommended:true},
+            {id:11,title:"That Time I Got Reincarnated as a Slime",year:"2018",genres:"Isekai, Fantasy",seasons:"3+",episodes:"60+",rating:8.1,release:"Oct 2018",summary:"Salaryman reborn as OP slime.",watched:false,recommended:true},
+            {id:12,title:"Fire Force",year:"2019",genres:"Action, Supernatural",seasons:"2",episodes:"48",rating:7.8,release:"Jul 2019",summary:"Fire soldiers fight infernals.",watched:false,recommended:true},
+            {id:13,title:"Re:Zero - Starting Life in Another World",year:"2016",genres:"Fantasy, Psychological",seasons:"3",episodes:"50+",rating:8.4,release:"Apr 2016",summary:"Return by death.",watched:false,recommended:true},
+            {id:14,title:"Death Note",year:"2006",genres:"Supernatural, Thriller",seasons:"1",episodes:"37",rating:8.9,watched:false,recommended:false},
+            {id:15,title:"One Piece",year:"1999",genres:"Adventure, Fantasy",seasons:"21+",episodes:"1100+",rating:9.0,watched:false,recommended:false},
+            {id:16,title:"Naruto",year:"2002",genres:"Action, Adventure",seasons:"2",episodes:"720",rating:8.4,watched:false,recommended:false},
+            {id:17,title:"Code Geass",year:"2006",genres:"Action, Mecha, Drama",seasons:"2",episodes:"50",rating:8.7,watched:false,recommended:false},
+            {id:18,title:"Chainsaw Man",year:"2022",genres:"Action, Supernatural",seasons:"1+",episodes:"12+",rating:8.8,watched:false,recommended:false},
+            {id:19,title:"Cyberpunk: Edgerunners",year:"2022",genres:"Action, Sci-Fi",seasons:"1",episodes:"10",rating:8.6,watched:false,recommended:false},
+            {id:20,title:"Violet Evergarden",year:"2018",genres:"Drama, Fantasy",seasons:"1",episodes:"13",rating:8.7,watched:false,recommended:false},
+            {id:21,title:"Your Lie in April",year:"2014",genres:"Drama, Romance, Music",seasons:"1",episodes:"22",rating:8.6,watched:false,recommended:false},
+            {id:22,title:"Toradora!",year:"2008",genres:"Romance, Comedy",seasons:"1",episodes:"25",rating:8.1,watched:false,recommended:false},
+            {id:23,title:"My Dress-Up Darling",year:"2022",genres:"Romance, Comedy",seasons:"2",episodes:"24",rating:8.3,watched:false,recommended:false},
+            {id:24,title:"The Angel Next Door Spoils Me Rotten",year:"2023",genres:"Romance, Comedy",seasons:"1+",episodes:"12+",rating:8.1,watched:false,recommended:false},
+            {id:25,title:"A Sign of Affection",year:"2024",genres:"Romance, Drama",seasons:"1",episodes:"12",rating:8.4,watched:false,recommended:false},
+            {id:26,title:"Kaiju No. 8",year:"2024",genres:"Action, Sci-Fi",seasons:"2",episodes:"24+",rating:8.5,watched:false,recommended:false},
+            {id:27,title:"Jujutsu Kaisen",year:"2020",genres:"Action, Supernatural",seasons:"2+",episodes:"47+",rating:8.7,watched:false,recommended:false},
+            {id:28,title:"Blue Lock",year:"2022",genres:"Sports, Drama",seasons:"2",episodes:"36+",rating:8.4,watched:false,recommended:false},
+            {id:29,title:"Demon Slayer",year:"2019",genres:"Action, Supernatural",seasons:"4+",episodes:"55+",rating:8.7,watched:false,recommended:false},
+            {id:30,title:"Vinland Saga",year:"2019",genres:"Action, Drama",seasons:"2",episodes:"48",rating:8.8,watched:false,recommended:false},
+            {id:31,title:"Haikyuu!!",year:"2014",genres:"Sports, Drama",seasons:"4",episodes:"85",rating:8.8,watched:false,recommended:false},
+            {id:32,title:"Food Wars! Shokugeki no Soma",year:"2015",genres:"Comedy, Ecchi",seasons:"5",episodes:"86",rating:8.2,watched:false,recommended:false},
+            {id:33,title:"Neon Genesis Evangelion",year:"1995",genres:"Mecha, Psychological",seasons:"1",episodes:"26",rating:8.5,watched:false,recommended:false},
+            {id:34,title:"Cowboy Bebop",year:"1998",genres:"Action, Sci-Fi",seasons:"1",episodes:"26",rating:8.9,watched:false,recommended:false},
+            {id:35,title:"Gintama",year:"2006",genres:"Action, Comedy",seasons:"10+",episodes:"367",rating:8.9,watched:false,recommended:false},
+            {id:36,title:"Monster",year:"2004",genres:"Psychological, Thriller",seasons:"1",episodes:"74",rating:8.8,watched:false,recommended:false},
+            {id:37,title:"March Comes in Like a Lion",year:"2016",genres:"Drama, Slice of Life",seasons:"2",episodes:"44",rating:8.5,watched:false,recommended:false},
+            {id:38,title:"Made in Abyss",year:"2017",genres:"Adventure, Fantasy",seasons:"2",episodes:"25+",rating:8.7,watched:false,recommended:false},
+            {id:39,title:"Mob Psycho 100",year:"2016",genres:"Action, Comedy",seasons:"3",episodes:"37",rating:8.6,watched:false,recommended:false},
+            {id:40,title:"Spy x Family",year:"2022",genres:"Action, Comedy",seasons:"2+",episodes:"37+",rating:8.6,watched:false,recommended:false},
+            {id:41,title:"Dr. STONE",year:"2019",genres:"Adventure, Sci-Fi",seasons:"4",episodes:"57+",rating:8.3,watched:false,recommended:false},
+            {id:42,title:"Tokyo Revengers",year:"2021",genres:"Action, Drama",seasons:"3",episodes:"50+",rating:7.9,watched:false,recommended:false},
+            {id:43,title:"86",year:"2021",genres:"Action, Drama",seasons:"2",episodes:"23",rating:8.5,watched:false,recommended:false},
+            {id:44,title:"Ranking of Kings",year:"2021",genres:"Fantasy, Adventure",seasons:"1",episodes:"23",rating:8.6,watched:false,recommended:false},
+            {id:45,title:"Odd Taxi",year:"2021",genres:"Mystery, Drama",seasons:"1",episodes:"13",rating:8.7,watched:false,recommended:false},
+            {id:46,title:"Mushoku Tensei",year:"2021",genres:"Isekai, Fantasy",seasons:"2+",episodes:"48+",rating:8.4,watched:false,recommended:false},
+            {id:47,title:"Oshi no Ko",year:"2023",genres:"Drama, Supernatural",seasons:"2",episodes:"22+",rating:8.9,watched:false,recommended:false},
+            {id:48,title:"Bleach",year:"2004",genres:"Action, Adventure",seasons:"16",episodes:"366",rating:8.1,watched:false,recommended:false},
+            {id:49,title:"JoJo's Bizarre Adventure",year:"2012",genres:"Action, Adventure",seasons:"5+",episodes:"190+",rating:8.5,watched:false,recommended:false},
+            {id:50,title:"Yu Yu Hakusho",year:"1992",genres:"Action, Supernatural",seasons:"4",episodes:"112",rating:8.5,watched:false,recommended:false},
+            {id:51,title:"Berserk (1997)",year:"1997",genres:"Action, Fantasy",seasons:"1",episodes:"25",rating:8.8,watched:false,recommended:false},
+            {id:52,title:"Erased",year:"2016",genres:"Mystery, Thriller",seasons:"1",episodes:"12",rating:8.5,watched:false,recommended:false},
+            {id:53,title:"Kaguya-sama: Love is War",year:"2019",genres:"Romance, Comedy",seasons:"3+",episodes:"37+",rating:8.9,watched:false,recommended:false},
+            {id:54,title:"Quintessential Quintuplets",year:"2019",genres:"Romance, Comedy",seasons:"2",episodes:"24",rating:8.0,watched:false,recommended:false},
+            {id:55,title:"Konosuba",year:"2016",genres:"Comedy, Isekai",seasons:"2+",episodes:"20+",rating:8.2,watched:false,recommended:false},
+            {id:56,title:"Overlord",year:"2015",genres:"Action, Isekai",seasons:"4",episodes:"52",rating:7.9,watched:false,recommended:false},
+            {id:57,title:"No Game No Life",year:"2014",genres:"Comedy, Fantasy",seasons:"1",episodes:"12",rating:8.1,watched:false,recommended:false},
+            {id:58,title:"Fate/Zero",year:"2011",genres:"Action, Fantasy",seasons:"2",episodes:"25",rating:8.5,watched:false,recommended:false},
+            {id:59,title:"Fate/stay night: Unlimited Blade Works",year:"2014",genres:"Action, Fantasy",seasons:"2",episodes:"26",rating:8.3,watched:false,recommended:false},
+            {id:60,title:"Clannad: After Story",year:"2008",genres:"Drama, Romance",seasons:"1",episodes:"24",rating:8.8,watched:false,recommended:false},
+            {id:61,title:"Angel Beats!",year:"2010",genres:"Drama, Supernatural",seasons:"1",episodes:"13",rating:8.1,watched:false,recommended:false},
+            {id:62,title:"Anohana",year:"2011",genres:"Drama, Supernatural",seasons:"1",episodes:"11",rating:8.4,watched:false,recommended:false},
+            {id:63,title:"A Silent Voice",year:"2016",genres:"Drama",seasons:"Movie",episodes:"1",rating:8.9,watched:false,recommended:false},
+            {id:64,title:"Your Name",year:"2016",genres:"Romance, Fantasy",seasons:"Movie",episodes:"1",rating:8.9,watched:false,recommended:false},
+            {id:65,title:"Spirited Away",year:"2001",genres:"Fantasy, Adventure",seasons:"Movie",episodes:"1",rating:8.8,watched:false,recommended:false},
+            {id:66,title:"Princess Mononoke",year:"1997",genres:"Fantasy, Adventure",seasons:"Movie",episodes:"1",rating:8.7,watched:false,recommended:false},
+            {id:67,title:"Howl's Moving Castle",year:"2004",genres:"Fantasy, Romance",seasons:"Movie",episodes:"1",rating:8.7,watched:false,recommended:false},
+            {id:68,title:"Grave of the Fireflies",year:"1988",genres:"Drama, War",seasons:"Movie",episodes:"1",rating:8.5,watched:false,recommended:false},
+            {id:69,title:"Akira",year:"1988",genres:"Action, Sci-Fi",seasons:"Movie",episodes:"1",rating:8.4,watched:false,recommended:false},
+            {id:70,title:"Perfect Blue",year:"1997",genres:"Psychological, Thriller",seasons:"Movie",episodes:"1",rating:8.4,watched:false,recommended:false},
+            {id:71,title:"Paprika",year:"2006",genres:"Sci-Fi, Psychological",seasons:"Movie",episodes:"1",rating:8.0,watched:false,recommended:false},
+            {id:72,title:"Tokyo Godfathers",year:"2003",genres:"Drama, Comedy",seasons:"Movie",episodes:"1",rating:8.1,watched:false,recommended:false},
+            {id:73,title:"Wolf Children",year:"2012",genres:"Drama, Fantasy",seasons:"Movie",episodes:"1",rating:8.5,watched:false,recommended:false},
+            {id:74,title:"The Girl Who Leapt Through Time",year:"2006",genres:"Romance, Sci-Fi",seasons:"Movie",episodes:"1",rating:8.2,watched:false,recommended:false},
+            {id:75,title:"Summer Wars",year:"2009",genres:"Sci-Fi, Drama",seasons:"Movie",episodes:"1",rating:8.0,watched:false,recommended:false},
+            {id:76,title:"5 Centimeters Per Second",year:"2007",genres:"Romance, Drama",seasons:"Movie",episodes:"1",rating:7.8,watched:false,recommended:false},
+            {id:77,title:"Garden of Words",year:"2013",genres:"Romance, Drama",seasons:"Movie",episodes:"1",rating:7.9,watched:false,recommended:false},
+            {id:78,title:"Weathering With You",year:"2019",genres:"Romance, Fantasy",seasons:"Movie",episodes:"1",rating:8.0,watched:false,recommended:false},
+            {id:79,title:"Suzume",year:"2022",genres:"Adventure, Fantasy",seasons:"Movie",episodes:"1",rating:8.2,watched:false,recommended:false},
+            {id:80,title:"Jujutsu Kaisen 0",year:"2021",genres:"Action, Supernatural",seasons:"Movie",episodes:"1",rating:8.5,watched:false,recommended:false},
+            {id:81,title:"Demon Slayer: Mugen Train",year:"2020",genres:"Action",seasons:"Movie",episodes:"1",rating:8.7,watched:false,recommended:false},
+            {id:82,title:"One Punch Man",year:"2015",genres:"Action, Comedy",seasons:"2+",episodes:"24+",rating:8.7,watched:false,recommended:false},
+            {id:83,title:"My Hero Academia",year:"2016",genres:"Action, Superhero",seasons:"7+",episodes:"150+",rating:8.2,watched:false,recommended:false},
+            {id:84,title:"Dragon Ball Z",year:"1989",genres:"Action, Adventure",seasons:"9",episodes:"291",rating:8.4,watched:false,recommended:false},
+            {id:85,title:"Naruto Shippuden",year:"2007",genres:"Action, Adventure",seasons:"21",episodes:"500",rating:8.4,watched:false,recommended:false},
+            {id:86,title:"Boruto",year:"2017",genres:"Action, Adventure",seasons:"1+",episodes:"290+",rating:6.8,watched:false,recommended:false},
+            {id:87,title:"Fairy Tail",year:"2009",genres:"Action, Fantasy",seasons:"3",episodes:"328",rating:8.0,watched:false,recommended:false},
+            {id:88,title:"Seven Deadly Sins",year:"2014",genres:"Action, Fantasy",seasons:"5",episodes:"100",rating:7.7,watched:false,recommended:false},
+            {id:89,title:"Black Butler",year:"2008",genres:"Supernatural, Mystery",seasons:"4",episodes:"46",rating:7.9,watched:false,recommended:false},
+            {id:90,title:"Soul Eater",year:"2008",genres:"Action, Supernatural",seasons:"1",episodes:"51",rating:7.8,watched:false,recommended:false},
+            {id:91,title:"Blue Exorcist",year:"2011",genres:"Action, Supernatural",seasons:"3",episodes:"37+",rating:7.7,watched:false,recommended:false},
+            {id:92,title:"Noragami",year:"2014",genres:"Action, Supernatural",seasons:"2",episodes:"25",rating:8.0,watched:false,recommended:false},
+            {id:93,title:"Durarara!!",year:"2010",genres:"Action, Mystery",seasons:"2",episodes:"60",rating:8.1,watched:false,recommended:false},
+            {id:94,title:"Baccano!",year:"2007",genres:"Action, Supernatural",seasons:"1",episodes:"16",rating:8.4,watched:false,recommended:false},
+            {id:95,title:"K-On!",year:"2009",genres:"Comedy, Music",seasons:"2",episodes:"39",rating:7.9,watched:false,recommended:false},
+            {id:96,title:"Lucky Star",year:"2007",genres:"Comedy, Slice of Life",seasons:"1",episodes:"24",rating:7.7,watched:false,recommended:false},
+            {id:97,title:"Nichijou",year:"2011",genres:"Comedy, Slice of Life",seasons:"1",episodes:"26",rating:8.4,watched:false,recommended:false},
+            {id:98,title:"Azumanga Daioh",year:"2002",genres:"Comedy, Slice of Life",seasons:"1",episodes:"26",rating:8.0,watched:false,recommended:false},
+            {id:99,title:"Barakamon",year:"2014",genres:"Comedy, Slice of Life",seasons:"1",episodes:"12",rating:8.3,watched:false,recommended:false},
+            {id:100,title:"Non Non Biyori",year:"2013",genres:"Slice of Life",seasons:"3",episodes:"36",rating:8.1,watched:false,recommended:false},
+            {id:101,title:"Laid-Back Camp",year:"2018",genres:"Slice of Life",seasons:"3",episodes:"37",rating:8.3,watched:false,recommended:false},
+            {id:102,title:"Miss Kobayashi's Dragon Maid",year:"2017",genres:"Comedy, Fantasy",seasons:"2",episodes:"25",rating:7.9,watched:false,recommended:false},
+            {id:103,title:"The Devil is a Part-Timer!",year:"2013",genres:"Comedy, Fantasy",seasons:"2",episodes:"37",rating:7.8,watched:false,recommended:false},
+            {id:104,title:"Gabriel DropOut",year:"2017",genres:"Comedy, Supernatural",seasons:"1",episodes:"12",rating:7.7,watched:false,recommended:false},
+            {id:105,title:"Hinamatsuri",year:"2018",genres:"Comedy, Supernatural",seasons:"1",episodes:"12",rating:8.2,watched:false,recommended:false},
+            {id:106,title:"Saiki K.",year:"2016",genres:"Comedy, Supernatural",seasons:"2",episodes:"48",rating:8.4,watched:false,recommended:false},
+            {id:107,title:"Grand Blue",year:"2018",genres:"Comedy, Sports",seasons:"1",episodes:"12",rating:8.4,watched:false,recommended:false}
+        ];
+
+        let animeList = [];
+        let currentFilter = 'all';
+        let selectedGenre = '';
+        let searchTerm = '';
+
+        function loadData() {
+            const saved = localStorage.getItem('animeTrackerData');
+            animeList = saved ? JSON.parse(saved) : [...defaultAnimeList];
+            renderAnimeGrid();
+            updateStats();
+        }
+
+        function saveData() {
+            localStorage.setItem('animeTrackerData', JSON.stringify(animeList));
+        }
+
+        function updateStats() {
+            const watched = animeList.filter(a => a.watched).length;
+            const total = animeList.length;
+            document.getElementById('totalCount').textContent = total;
+            document.getElementById('watchedCount').textContent = watched;
+            document.getElementById('remainingCount').textContent = total - watched;
+            document.getElementById('completionRate').textContent = total ? Math.round((watched / total) * 100) + '%' : '0%';
+        }
+
+        function renderAnimeGrid() {
+            let filtered = animeList;
+
+            if (currentFilter === 'watched') filtered = filtered.filter(a => a.watched);
+            if (currentFilter === 'unwatched') filtered = filtered.filter(a => !a.watched);
+            if (currentFilter === 'recommended') filtered = filtered.filter(a => a.recommended);
+
+            if (selectedGenre) filtered = filtered.filter(a => a.genres.includes(selectedGenre));
+
+            if (searchTerm) {
+                const term = searchTerm.toLowerCase();
+                filtered = filtered.filter(a =>
+                    a.title.toLowerCase().includes(term) ||
+                    a.genres.toLowerCase().includes(term) ||
+                    a.year.includes(term)
+                );
+            }
+
+            const grid = document.getElementById('animeGrid');
+            grid.innerHTML = '';
+
+            filtered.forEach(anime => {
+                const card = document.createElement('div');
+                card.className = `anime-card ${anime.watched ? 'watched' : ''}`;
+                card.innerHTML = `
+                    <button class="info-btn" onclick="showInfo(${anime.id}); event.stopPropagation();">i</button>
+                    <div class="anime-title">${anime.title}</div>
+                    <div class="anime-info">${anime.year}</div>
+                    <div class="anime-genres">${anime.genres}</div>
+                `;
+                card.onclick = () => toggleWatched(anime.id);
+                grid.appendChild(card);
+            });
+        }
+
+        function toggleWatched(id) {
+            const anime = animeList.find(a => a.id === id);
+            if (anime) {
+                anime.watched = !anime.watched;
+                saveData();
+                renderAnimeGrid();
+                updateStats();
+            }
+        }
+
+        function showInfo(id) {
+            const anime = animeList.find(a => a.id === id);
+            if (!anime) return;
+            document.getElementById('modalTitle').textContent = anime.title;
+            document.getElementById('modalRelease').textContent = anime.release || anime.year;
+            document.getElementById('modalSeasons').textContent = anime.seasons || 'N/A';
+            document.getElementById('modalEpisodes').textContent = anime.episodes;
+            document.getElementById('modalRating').textContent = anime.rating;
+            document.getElementById('modalGenres').textContent = anime.genres;
+            document.getElementById('modalSummary').textContent = anime.summary || 'No summary.';
+            document.getElementById('infoModal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('infoModal').style.display = 'none';
+        }
+
+        function addNewAnime() {
+            const title = document.getElementById('newTitle').value.trim();
+            if (!title) { alert('Title required!'); return; }
+            animeList.push({
+                id: Date.now(),
+                title,
+                year: document.getElementById('newYear').value.trim() || 'Unknown',
+                genres: document.getElementById('newGenres').value.trim() || 'Uncategorized',
+                seasons: '?', episodes: '?', rating: 0,
+                release: 'Unknown', summary: 'Added by you',
+                watched: false, recommended: false
+            });
+            saveData();
+            renderAnimeGrid();
+            updateStats();
+            document.getElementById('newTitle').value = '';
+            document.getElementById('newYear').value = '';
+            document.getElementById('newGenres').value = '';
+        }
+
+        function clearAllData() {
+            if (confirm('Reset everything and restore default list?')) {
+                localStorage.removeItem('animeTrackerData');
+                animeList = [...defaultAnimeList];
+                saveData();
+                renderAnimeGrid();
+                updateStats();
+            }
+        }
+
+        // Event Listeners
+        document.getElementById('searchBox').addEventListener('input', e => {
+            searchTerm = e.target.value;
+            renderAnimeGrid();
+        });
+
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentFilter = btn.dataset.filter;
+                renderAnimeGrid();
+            });
+        });
+
+        document.getElementById('genreFilter').addEventListener('change', e => {
+            selectedGenre = e.target.value;
+            renderAnimeGrid();
+        });
+
+        window.onclick = function(e) {
+            if (e.target === document.getElementById('infoModal')) closeModal();
+        };
+
+        loadData();
+    </script>
+</body>
+</html>
